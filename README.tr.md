@@ -6,7 +6,7 @@
 
 **Discord ve kısıtlamasız web erişimi için optimize edilmiş, hafif ve güvenlik odaklı Windows DPI bypass istemcisi.**
 
-`v2.1.1` &nbsp;·&nbsp; `.NET 10` &nbsp;·&nbsp; `Windows x64` &nbsp;·&nbsp; `10 Dil` &nbsp;·&nbsp; [`MIT Lisansı`](LICENSE)
+`v2.1.2` &nbsp;·&nbsp; `.NET 10` &nbsp;·&nbsp; `Windows x64` &nbsp;·&nbsp; `10 Dil` &nbsp;·&nbsp; [`MIT Lisansı`](LICENSE)
 
 <br />
 
@@ -28,11 +28,11 @@
 ## Hızlı Başlangıç
 
 1. Release sayfasından uygun sürümü seçin:
-   - Standart kurulum için `GoodbyeDiscord-v2.1.1-Setup-win-x64.exe`
-   - Klasör içinde kullanılabilen sürüm için `GoodbyeDiscord-v2.1.1-Portable-win-x64.zip`
+   - Standart kurulum için `GoodbyeDiscord-v2.1.2-Setup-win-x64.exe`
+   - Klasör içinde kullanılabilen sürüm için `GoodbyeDiscord-v2.1.2-Portable-win-x64.zip`
 2. *(İsteğe bağlı)* PowerShell ile dosyanın SHA-256 özetini doğrulayın:
    ```powershell
-   Get-FileHash .\GoodbyeDiscord-v2.1.1-Setup-win-x64.exe -Algorithm SHA256
+   Get-FileHash .\GoodbyeDiscord-v2.1.2-Setup-win-x64.exe -Algorithm SHA256
    ```
    Sonucu release sayfasındaki `SHA256SUMS.txt` dosyasındaki ilgili satırla karşılaştırın.
 3. Arşivin tamamını bir klasöre çıkartın.

@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.1.2 - 2026-12-25
+
+### Added
+- Portable and setup package-aware automatic updates.
+- Setup package launch flow for installed builds.
+- Resumable update downloads with range support and hash verification.
+- Network and Windows resume detection for automatic DNS refresh and reconnection.
+- Manual connection health check.
+- Recent profile search history.
+- Portable update rollback through preserved `.gdold` backups.
+- More descriptive WinDivert and GoodbyeDPI startup errors.
+- Readable `SHA256SUMS.txt` checksum publishing.
+
+### Changed
+- Automatic updates no longer install silently while starting from Windows autostart.
+- Portable and setup assets use stable release names without changing executable filenames.
+- Updates require an explicit confirmation before closing the app or starting setup.
+
 ## 2.1.1 - 2026-12-25
 
 ### Added

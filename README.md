@@ -6,7 +6,7 @@
 
 **Lightweight, security-hardened Windows DPI bypass client optimized for Discord and unrestricted web access.**
 
-`v2.1.1` &nbsp;·&nbsp; `.NET 10` &nbsp;·&nbsp; `Windows x64` &nbsp;·&nbsp; `10 Languages` &nbsp;·&nbsp; [`MIT License`](LICENSE)
+`v2.1.2` &nbsp;·&nbsp; `.NET 10` &nbsp;·&nbsp; `Windows x64` &nbsp;·&nbsp; `10 Languages` &nbsp;·&nbsp; [`MIT License`](LICENSE)
 
 <br />
 
@@ -28,11 +28,11 @@
 ## Quick Start
 
 1. Open the **Releases** page and choose:
-   - `GoodbyeDiscord-v2.1.1-Setup-win-x64.exe` for a standard Windows installation.
-   - `GoodbyeDiscord-v2.1.1-Portable-win-x64.zip` for a folder-based portable copy.
+   - `GoodbyeDiscord-v2.1.2-Setup-win-x64.exe` for a standard Windows installation.
+   - `GoodbyeDiscord-v2.1.2-Portable-win-x64.zip` for a folder-based portable copy.
 2. *(Optional)* Verify the archive's integrity in PowerShell:
    ```powershell
-   Get-FileHash .\GoodbyeDiscord-v2.1.1-Setup-win-x64.exe -Algorithm SHA256
+   Get-FileHash .\GoodbyeDiscord-v2.1.2-Setup-win-x64.exe -Algorithm SHA256
    ```
    Compare the result with `SHA256SUMS.txt` beside the downloaded package.
 3. Extract the entire archive into a folder.
