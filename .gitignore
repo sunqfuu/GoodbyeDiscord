@@ -1,0 +1,24 @@
+# Build artifacts
+**/bin/
+**/obj/
+**/publish/
+*.user
+*.suo
+*.cache
+
+# Visual Studio & IDEs
+.vs/
+.vscode/
+.idea/
+
+# Legacy / old folder
+GoodbyeDiscort/
+
+# OS files
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Runtime / temp files
+*.log
+*.gdold

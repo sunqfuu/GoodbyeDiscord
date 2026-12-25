@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyName>GoodbyeDiscord</AssemblyName>
+    <RootNamespace>GoodbyeDiscord</RootNamespace>
+    <Product>Goodbye Discord</Product>
+    <AssemblyTitle>Goodbye Discord</AssemblyTitle>
+    <Company>sunqfu</Company>
+    <Description>Lightweight, security-hardened DPI bypass client optimized for Discord and unrestricted web access.</Description>
+    <Copyright>Developed by sunqfu. Based on GoodbyeAhmet &amp; GoodbyeDPI (ValdikSS) - MIT License</Copyright>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>2.1.0</Version>
+    <FileVersion>2.1.0.0</FileVersion>
+    <AssemblyVersion>2.1.0.0</AssemblyVersion>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>favicon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      essentials/ contains goodbyedpi.exe + WinDivert kernel driver.
+      They MUST exist on disk (driver cannot run from a single-file bundle),
+      and goodbyedpi.exe is launched as a separate process by path.
+      ExcludeFromSingleFile + CopyToPublishDirectory keeps them next to the app.
+    -->
+    <Content Include="essentials\**">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Include="local\**">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Resource Include="Resources\logo.png" />
+    <Content Include="favicon.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>
