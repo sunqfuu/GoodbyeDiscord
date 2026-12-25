@@ -38,12 +38,32 @@ namespace GoodbyeDiscord.Services
         public const string UpdatedArgument = "--updated";
         public const string ActivateArgument = "--activate";
 
-        [GeneratedRegex(@"^GoodbyeDiscord-v(\d+\.\d+\.\d+)-win-x64\.zip$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        [GeneratedRegex(@"^GoodbyeDiscord-v(\d+\.\d+\.\d+)-(Portable-win-x64\.zip|Setup-win-x64\.exe)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
         private static partial Regex AssetName();
 
-        public sealed record UpdateInfo(Version Version, string DownloadUrl, string Sha256);
+        public enum UpdatePackageKind
+        {
+            Portable,
+            Setup,
+        }
+
+        public sealed record UpdateInfo(Version Version, string DownloadUrl, string Sha256, UpdatePackageKind PackageKind);
 
         public static bool IsConfigured => !string.IsNullOrWhiteSpace(ReleasesUrl) && IsAllowedHttpsUrl(ReleasesUrl);
+
+        public static UpdatePackageKind PreferredPackageKind
+        {
+            get
+            {
+                var baseDir = Path.GetFullPath(AppPaths.AppBaseDirectory);
+                var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+                var programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+                if ((!string.IsNullOrEmpty(programFiles) && baseDir.StartsWith(Path.GetFullPath(programFiles), StringComparison.OrdinalIgnoreCase))
+                    || (!string.IsNullOrEmpty(programFilesX86) && baseDir.StartsWith(Path.GetFullPath(programFilesX86), StringComparison.OrdinalIgnoreCase)))
+                    return UpdatePackageKind.Setup;
+                return UpdatePackageKind.Portable;
+            }
+        }
 
         public static Version CurrentVersion { get; } =
             ThreePart(Assembly.GetExecutingAssembly().GetName().Version ?? new Version(2, 0, 0));
@@ -91,9 +111,17 @@ namespace GoodbyeDiscord.Services
                     && IsAllowedHttpsUrl(x.Asset.Url)
                     && x.Asset.Digest?.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) == true
                     && x.Asset.Digest.Length == 7 + 64)
-                .Select(x => new UpdateInfo(Version.Parse(x.Match.Groups[1].Value), x.Asset.Url!, x.Asset.Digest![7..]))
+                .Select(x => new UpdateInfo(
+                    Version.Parse(x.Match.Groups[1].Value),
+                    x.Asset.Url!,
+                    x.Asset.Digest![7..],
+                    x.Match.Groups[2].Value.StartsWith("Portable", StringComparison.OrdinalIgnoreCase)
+                        ? UpdatePackageKind.Portable
+                        : UpdatePackageKind.Setup))
                 .Where(u => u.Version > current)
-                .MaxBy(u => u.Version);
+                .OrderByDescending(u => u.Version)
+                .ThenBy(u => u.PackageKind == PreferredPackageKind ? 0 : 1)
+                .FirstOrDefault();
         }
 
         private static async Task<HttpResponseMessage> GetWithValidatedRedirectsAsync(
@@ -138,7 +166,8 @@ namespace GoodbyeDiscord.Services
 
             if (Directory.Exists(StagingDirectory)) Directory.Delete(StagingDirectory, true);
             Directory.CreateDirectory(StagingDirectory);
-            var zipPath = Path.Combine(StagingDirectory, "package.zip");
+            var packagePath = Path.Combine(StagingDirectory,
+                update.PackageKind == UpdatePackageKind.Setup ? "GoodbyeDiscord-Setup.exe" : "package.zip");
 
             using (var http = HttpClientFactory.Create(TimeSpan.FromMinutes(20), allowAutoRedirect: false))
             using (var response = await GetWithValidatedRedirectsAsync(http, update.DownloadUrl, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
@@ -148,7 +177,7 @@ namespace GoodbyeDiscord.Services
                 if (total > MaxPackageBytes) throw new InvalidDataException("Update package is too large.");
 
                 await using var source = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
-                await using var target = File.Create(zipPath);
+                await using var target = File.Create(packagePath);
                 using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 var buffer = new byte[128 * 1024];
                 long done = 0;
@@ -169,9 +198,20 @@ namespace GoodbyeDiscord.Services
                     throw new InvalidDataException("Update package failed its SHA-256 check.");
             }
 
+            if (update.PackageKind == UpdatePackageKind.Setup)
+            {
+                var setupInfo = FileVersionInfo.GetVersionInfo(packagePath);
+                var setupVersion = new Version(setupInfo.FileMajorPart, setupInfo.FileMinorPart, setupInfo.FileBuildPart);
+                if (setupVersion != update.Version)
+                    throw new InvalidDataException($"Release says {update.Version} but setup contains {setupVersion}.");
+
+                Logger.Info($"[Update] Setup package {update.Version} downloaded and verified.");
+                return packagePath;
+            }
+
             var unpacked = Path.Combine(StagingDirectory, "files");
-            await Task.Run(() => SafeExtractZip(zipPath, unpacked)).ConfigureAwait(false);
-            File.Delete(zipPath);
+            await Task.Run(() => SafeExtractZip(packagePath, unpacked)).ConfigureAwait(false);
+            File.Delete(packagePath);
 
             var exe = Directory.GetFiles(unpacked, ExeName, SearchOption.AllDirectories).FirstOrDefault()
                 ?? throw new InvalidDataException($"Update package does not contain {ExeName}.");

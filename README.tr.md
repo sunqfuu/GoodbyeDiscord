@@ -34,7 +34,7 @@
    ```powershell
    Get-FileHash .\GoodbyeDiscord-v2.1.1-Setup-win-x64.exe -Algorithm SHA256
    ```
-   Sonucu indirdiğiniz paketin yanındaki ilgili `.sha256` dosyasıyla karşılaştırın.
+   Sonucu release sayfasındaki `SHA256SUMS.txt` dosyasındaki ilgili satırla karşılaştırın.
 3. Arşivin tamamını bir klasöre çıkartın.
    > [!IMPORTANT]
    > `essentials\` klasörünü `GoodbyeDiscord.exe` ile aynı dizinde tutun — **WinDivert** sürücüsü ve `goodbyedpi.exe` diskten yüklenmek zorundadır.

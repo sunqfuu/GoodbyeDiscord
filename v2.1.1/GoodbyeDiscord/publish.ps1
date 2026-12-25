@@ -41,10 +41,12 @@ if (-not [string]::IsNullOrWhiteSpace($certificateThumbprint)) {
     if ($LASTEXITCODE -ne 0) { throw 'Setup signing failed.' }
 }
 
-foreach ($package in $portableZip, $setupExe) {
+$checksumLines = foreach ($package in $portableZip, $setupExe) {
     $sha = Get-FileHash $package -Algorithm SHA256
-    [IO.File]::WriteAllText("$package.sha256", "$($sha.Hash.ToLowerInvariant())  $([IO.Path]::GetFileName($package))`r`n")
+    "$($sha.Hash.ToLowerInvariant())  $([IO.Path]::GetFileName($package))"
 }
+$checksumFile = Join-Path $out 'SHA256SUMS.txt'
+[IO.File]::WriteAllText($checksumFile, ($checksumLines -join "`r`n") + "`r`n")
 
 Write-Host "`nFolder : $files"
 Write-Host "EXE    : $(Join-Path $files 'GoodbyeDiscord.exe')"

@@ -739,6 +739,14 @@ namespace GoodbyeDiscord.ViewModels
                 if (_stagedUpdate == null) await DownloadUpdateAsync(_update);
                 if (IsRunning) await StopAsync();
                 var staged = _stagedUpdate!;
+                if (_update.PackageKind == UpdateService.UpdatePackageKind.Setup)
+                {
+                    var psi = new ProcessStartInfo(staged) { UseShellExecute = true };
+                    if (Process.Start(psi) == null)
+                        throw new InvalidOperationException("Could not launch the setup package.");
+                    System.Windows.Application.Current.Shutdown();
+                    return;
+                }
                 await Task.Run(() => UpdateService.ReplaceFiles(staged, AppPaths.AppBaseDirectory));
                 UpdateService.Relaunch(hidden, wasRunning);
                 System.Windows.Application.Current.Shutdown();

@@ -278,9 +278,9 @@ Test("UpdateService.SelectNewest validates digest, asset name, and HTTPS host", 
             assets = new object[]
             {
                 new { name = "GoodbyeAhmet-WPF-v9.9.9-win-x64.zip", browser_download_url = "https://github.com/a/b/releases/1", digest = "sha256:" + validHash },
-                new { name = "GoodbyeDiscord-v2.5.0-win-x64.zip", browser_download_url = "https://evil.com/a.zip", digest = "sha256:" + validHash },
-                new { name = "GoodbyeDiscord-v2.4.0-win-x64.zip", browser_download_url = "https://github.com/a/b/releases/2", digest = "sha256:short" },
-                new { name = "GoodbyeDiscord-v2.3.0-win-x64.zip", browser_download_url = "https://github.com/a/b/releases/3", digest = "sha256:" + validHash },
+                new { name = "GoodbyeDiscord-v2.5.0-Portable-win-x64.zip", browser_download_url = "https://evil.com/a.zip", digest = "sha256:" + validHash },
+                new { name = "GoodbyeDiscord-v2.4.0-Setup-win-x64.exe", browser_download_url = "https://github.com/a/b/releases/2", digest = "sha256:short" },
+                new { name = "GoodbyeDiscord-v2.3.0-Portable-win-x64.zip", browser_download_url = "https://github.com/a/b/releases/3", digest = "sha256:" + validHash },
             }
         }
     });
@@ -288,6 +288,28 @@ Test("UpdateService.SelectNewest validates digest, asset name, and HTTPS host", 
     var picked = UpdateService.SelectNewest(json, new Version(2, 0, 0));
     AssertTrue(picked != null);
     AssertEqual(new Version(2, 3, 0), picked!.Version);
+});
+
+Test("UpdateService.SelectNewest accepts portable and setup package names", () =>
+{
+    var validHash = new string('b', 64);
+    var json = JsonSerializer.Serialize(new[]
+    {
+        new
+        {
+            draft = false,
+            prerelease = false,
+            assets = new object[]
+            {
+                new { name = "GoodbyeDiscord-v2.3.1-Setup-win-x64.exe", browser_download_url = "https://github.com/a/b/releases/setup", digest = "sha256:" + validHash },
+                new { name = "GoodbyeDiscord-v2.3.1-Portable-win-x64.zip", browser_download_url = "https://github.com/a/b/releases/portable", digest = "sha256:" + validHash },
+            }
+        }
+    });
+
+    var picked = UpdateService.SelectNewest(json, new Version(2, 3, 0));
+    AssertTrue(picked != null);
+    AssertEqual(new Version(2, 3, 1), picked!.Version);
 });
 
 // ── 7. AutostartService XML Escaping ───────────────────────────────

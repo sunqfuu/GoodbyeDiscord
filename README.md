@@ -34,7 +34,7 @@
    ```powershell
    Get-FileHash .\GoodbyeDiscord-v2.1.1-Setup-win-x64.exe -Algorithm SHA256
    ```
-   Compare the result with the matching `.sha256` file beside the downloaded package.
+   Compare the result with `SHA256SUMS.txt` beside the downloaded package.
 3. Extract the entire archive into a folder.
    > [!IMPORTANT]
    > Keep the `essentials\` folder next to `GoodbyeDiscord.exe` — the **WinDivert** kernel driver and `goodbyedpi.exe` must exist on disk and cannot run from inside a single-file bundle.

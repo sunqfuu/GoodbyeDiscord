@@ -4,7 +4,7 @@
 
 ### Added
 - Windows setup installer and fully extracted portable package.
-- Separate SHA-256 checksum files for setup and portable releases.
+- A readable `SHA256SUMS.txt` checksum list for setup and portable releases.
 - Real-time connection health check for Discord endpoints.
 - Named target profiles for Discord, gaming, and social sites.
 - Diagnostic ZIP export containing app configuration, system summary, and recent sanitized logs.
