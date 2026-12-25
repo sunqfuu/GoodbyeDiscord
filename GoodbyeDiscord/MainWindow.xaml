@@ -159,7 +159,8 @@
                 <DockPanel Grid.Row="2" Margin="20,0,20,20" LastChildFill="False">
                     <StackPanel x:Name="StatusText" DockPanel.Dock="Top">
                         <StackPanel.RenderTransform><TranslateTransform x:Name="StatusShift"/></StackPanel.RenderTransform>
-                        <TextBlock Text="{Binding StatusTitle}" FontFamily="{StaticResource Display}" FontSize="32" FontWeight="SemiBold" LineHeight="36"/>
+                        <TextBlock Text="{Binding StatusTitle}" FontFamily="{StaticResource Display}" FontSize="32" FontWeight="SemiBold" LineHeight="36"
+                                   AutomationProperties.LiveSetting="Polite"/>
                         <TextBlock Text="{Binding StatusDetail}" Margin="0,4,0,0" Foreground="#DCE3FF" Opacity="0.88" TextTrimming="CharacterEllipsis"/>
 
                         <!-- Mode & Scope pills -->
@@ -171,6 +172,7 @@
                                 <TextBlock Text="{Binding ActivePresetName}" FontSize="11.5" Foreground="#E4E9FF" TextTrimming="CharacterEllipsis" MaxWidth="220"/>
                             </Border>
                         </StackPanel>
+                        <TextBlock Text="{Binding HealthDetail}" Margin="0,8,0,0" FontSize="11" Foreground="#DCE3FF" Opacity="0.75"/>
                     </StackPanel>
 
                     <!-- Glass profile bar -->
@@ -232,6 +234,9 @@
                         <TextBlock Text="{Binding [SectionSites], Source={x:Static services:LocalizationService.Instance}}" Style="{StaticResource SectionTitle}"/>
                         <CheckBox Content="{Binding [TargetedMode], Source={x:Static services:LocalizationService.Instance}}" IsChecked="{Binding Settings.TargetedMode}" Margin="0,0,0,5"/>
                         <TextBlock Text="{Binding [TargetedModeHint], Source={x:Static services:LocalizationService.Instance}}" Style="{StaticResource Hint}" Margin="0,0,58,12"/>
+                        <TextBlock Text="{Binding [TargetProfile], Source={x:Static services:LocalizationService.Instance}}" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox ItemsSource="{Binding TargetProfiles}" SelectedItem="{Binding SelectedTargetProfile}"
+                                  AutomationProperties.Name="{Binding [TargetProfile], Source={x:Static services:LocalizationService.Instance}}" Margin="0,0,0,8"/>
                         <TextBox Text="{Binding Settings.TargetSites, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" Height="130"
                                  VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{Binding [TargetedMode], Source={x:Static services:LocalizationService.Instance}}"
                                  Visibility="{Binding Settings.TargetedMode, Converter={StaticResource BoolToVisibility}}"/>
@@ -284,9 +289,29 @@
                                     <Button Content="{Binding [ImportPresets], Source={x:Static services:LocalizationService.Instance}}" Command="{Binding ImportPresetsCommand}" Margin="0,0,8,8"/>
                                     <Button Content="{Binding [ExportPresets], Source={x:Static services:LocalizationService.Instance}}" Command="{Binding ExportPresetsCommand}" Margin="0,0,8,8"/>
                                     <Button Content="{Binding [OpenLogs], Source={x:Static services:LocalizationService.Instance}}" Command="{Binding OpenLogFolderCommand}" Margin="0,0,8,8"/>
+                                    <Button Content="{Binding [ExportDiagnostics], Source={x:Static services:LocalizationService.Instance}}" Command="{Binding ExportDiagnosticsCommand}" Margin="0,0,8,8"/>
+                                    <Button Content="{Binding [CheckHealth], Source={x:Static services:LocalizationService.Instance}}" Command="{Binding CheckHealthCommand}" Margin="0,0,8,8"/>
+                                    <Button Content="{Binding [RollbackUpdate], Source={x:Static services:LocalizationService.Instance}}" Command="{Binding RollbackUpdateCommand}" Margin="0,0,8,8"/>
                                     <Button Content="{Binding [Reset], Source={x:Static services:LocalizationService.Instance}}" Command="{Binding ResetSettingsCommand}" Margin="0,0,8,8"/>
                                 </WrapPanel>
                             </StackPanel>
+                        </Expander>
+                        <Expander Header="{Binding [ProfileHistoryTitle], Source={x:Static services:LocalizationService.Instance}}" Margin="0,10,0,0">
+                            <ItemsControl ItemsSource="{Binding ProfileHistory}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,3">
+                                            <TextBlock Text="{Binding TestedAtUtc, StringFormat={}{0:g}}" DockPanel.Dock="Right" Foreground="{StaticResource Mist}" FontSize="11"/>
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+                                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" Margin="8,0">
+                                                <TextBlock Text="{Binding Score}" Foreground="{StaticResource Cyan}"/>
+                                                <TextBlock Text="/" Foreground="{StaticResource Mist}"/>
+                                                <TextBlock Text="{Binding MaxScore}" Foreground="{StaticResource Mist}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </Expander>
                         <TextBlock Text="{Binding [Credits], Source={x:Static services:LocalizationService.Instance}}" Style="{StaticResource Hint}" Margin="0,24,0,0" Opacity="0.8"/>
                     </StackPanel>

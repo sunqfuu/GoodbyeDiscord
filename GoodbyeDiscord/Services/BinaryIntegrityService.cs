@@ -102,10 +102,18 @@ namespace GoodbyeDiscord.Services
                 return false;
             }
 
-            var dirAttrs = File.GetAttributes(archDirectory);
-            if (dirAttrs.HasFlag(FileAttributes.ReparsePoint))
+            try
             {
-                Logger.Error($"INTEGRITY FAILURE: Directory is a reparse point: '{archDirectory}'.");
+                var dirAttrs = File.GetAttributes(archDirectory);
+                if (dirAttrs.HasFlag(FileAttributes.ReparsePoint))
+                {
+                    Logger.Error($"INTEGRITY FAILURE: Directory is a reparse point: '{archDirectory}'.");
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Error($"INTEGRITY FAILURE: Could not inspect attributes of directory '{archDirectory}'.", ex);
                 return false;
             }
 

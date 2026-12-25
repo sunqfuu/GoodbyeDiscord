@@ -6,6 +6,9 @@ using GoodbyeDiscord.Services;
 
 int passed = 0;
 int failed = 0;
+var originalDataDirectory = Environment.GetEnvironmentVariable("GOODBYEDISCORD_DATA");
+var testDataDirectory = Path.Combine(Path.GetTempPath(), "gd-tests-" + Guid.NewGuid().ToString("N"));
+Environment.SetEnvironmentVariable("GOODBYEDISCORD_DATA", testDataDirectory);
 
 void Test(string name, Action body)
 {
@@ -241,7 +244,7 @@ Test("UpdateService allows only HTTPS GitHub hosts", () =>
     AssertFalse(UpdateService.IsAllowedHttpsUrl("http://github.com/foo/bar")); // HTTP downgrade blocked
     AssertFalse(UpdateService.IsAllowedHttpsUrl("https://evil.com/github.com/a.zip"));
     AssertFalse(UpdateService.IsAllowedHttpsUrl("file:///C:/Windows/System32/cmd.exe"));
-    AssertFalse(UpdateService.IsConfigured); // upstream not polled by default
+    AssertTrue(UpdateService.IsConfigured); // official GoodbyeDiscord release feed
 });
 
 Test("UpdateService.SafeExtractZip blocks Zip Slip traversal", () =>
@@ -266,6 +269,36 @@ Test("UpdateService.SafeExtractZip blocks Zip Slip traversal", () =>
     }
 });
 
+Test("UpdateService restores the complete previous file set", () =>
+{
+    var tempRoot = Path.Combine(Path.GetTempPath(), "gd-rollback-test-" + Guid.NewGuid().ToString("N"));
+    var staged = Path.Combine(tempRoot, "staged");
+    var installed = Path.Combine(tempRoot, "installed");
+    Directory.CreateDirectory(staged);
+    Directory.CreateDirectory(installed);
+    try
+    {
+        File.WriteAllText(Path.Combine(staged, "GoodbyeDiscord.exe"), "new-exe");
+        File.WriteAllText(Path.Combine(staged, "localization.json"), "new-localization");
+        File.WriteAllText(Path.Combine(installed, "GoodbyeDiscord.exe"), "old-exe");
+        File.WriteAllText(Path.Combine(installed, "localization.json"), "old-localization");
+
+        UpdateService.ReplaceFiles(staged, installed);
+        AssertEqual("new-exe", File.ReadAllText(Path.Combine(installed, "GoodbyeDiscord.exe")));
+        AssertEqual("new-localization", File.ReadAllText(Path.Combine(installed, "localization.json")));
+        AssertTrue(UpdateService.HasPreviousFiles(installed));
+
+        AssertTrue(UpdateService.RestorePreviousFiles(installed));
+        AssertEqual("old-exe", File.ReadAllText(Path.Combine(installed, "GoodbyeDiscord.exe")));
+        AssertEqual("old-localization", File.ReadAllText(Path.Combine(installed, "localization.json")));
+        AssertFalse(UpdateService.HasPreviousFiles(installed));
+    }
+    finally
+    {
+        if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, true);
+    }
+});
+
 Test("UpdateService.SelectNewest validates digest, asset name, and HTTPS host", () =>
 {
     var validHash = new string('a', 64);
@@ -278,9 +311,9 @@ Test("UpdateService.SelectNewest validates digest, asset name, and HTTPS host", 
             assets = new object[]
             {
                 new { name = "GoodbyeAhmet-WPF-v9.9.9-win-x64.zip", browser_download_url = "https://github.com/a/b/releases/1", digest = "sha256:" + validHash },
-                new { name = "GoodbyeDiscord-v2.5.0-win-x64.zip", browser_download_url = "https://evil.com/a.zip", digest = "sha256:" + validHash },
-                new { name = "GoodbyeDiscord-v2.4.0-win-x64.zip", browser_download_url = "https://github.com/a/b/releases/2", digest = "sha256:short" },
-                new { name = "GoodbyeDiscord-v2.3.0-win-x64.zip", browser_download_url = "https://github.com/a/b/releases/3", digest = "sha256:" + validHash },
+                new { name = "GoodbyeDiscord-v2.5.0-Portable-win-x64.zip", browser_download_url = "https://evil.com/a.zip", digest = "sha256:" + validHash },
+                new { name = "GoodbyeDiscord-v2.4.0-Setup-win-x64.exe", browser_download_url = "https://github.com/a/b/releases/2", digest = "sha256:short" },
+                new { name = "GoodbyeDiscord-v2.3.0-Portable-win-x64.zip", browser_download_url = "https://github.com/a/b/releases/3", digest = "sha256:" + validHash },
             }
         }
     });
@@ -288,6 +321,28 @@ Test("UpdateService.SelectNewest validates digest, asset name, and HTTPS host", 
     var picked = UpdateService.SelectNewest(json, new Version(2, 0, 0));
     AssertTrue(picked != null);
     AssertEqual(new Version(2, 3, 0), picked!.Version);
+});
+
+Test("UpdateService.SelectNewest accepts portable and setup package names", () =>
+{
+    var validHash = new string('b', 64);
+    var json = JsonSerializer.Serialize(new[]
+    {
+        new
+        {
+            draft = false,
+            prerelease = false,
+            assets = new object[]
+            {
+                new { name = "GoodbyeDiscord-v2.3.1-Setup-win-x64.exe", browser_download_url = "https://github.com/a/b/releases/setup", digest = "sha256:" + validHash },
+                new { name = "GoodbyeDiscord-v2.3.1-Portable-win-x64.zip", browser_download_url = "https://github.com/a/b/releases/portable", digest = "sha256:" + validHash },
+            }
+        }
+    });
+
+    var picked = UpdateService.SelectNewest(json, new Version(2, 3, 0));
+    AssertTrue(picked != null);
+    AssertEqual(new Version(2, 3, 1), picked!.Version);
 });
 
 // ── 7. AutostartService XML Escaping ───────────────────────────────
@@ -326,6 +381,7 @@ Test("Default TargetSites include core Discord domains and TargetedMode defaults
 {
     var settings = new SettingsFile();
     AssertFalse(settings.TargetedMode, "TargetedMode must default to false so all DPI-blocked sites work.");
+    AssertEqual("Custom", settings.TargetProfile);
     var hosts = InputValidator.ParseHosts(settings.TargetSites);
     AssertTrue(hosts.Contains("discord.com"));
     AssertTrue(hosts.Contains("discord.gg"));
@@ -334,6 +390,43 @@ Test("Default TargetSites include core Discord domains and TargetedMode defaults
     AssertTrue(hosts.Contains("discord.media"));
     AssertTrue(PresetService.GetPresets().Count >= 8);
     AssertEqual("GoodbyeDiscord", Path.GetFileNameWithoutExtension(typeof(Preset).Assembly.GetName().Name));
+});
+
+Test("DiagnosticsService exports a ZIP containing sanitized diagnostics", () =>
+{
+    var temp = Path.Combine(Path.GetTempPath(), "gd-diagnostics-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(temp);
+    try
+    {
+        var logPath = Path.Combine(Logger.LogDirectory, "app-20991231.log");
+        var profilePath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var privatePath = Path.Combine(string.IsNullOrWhiteSpace(profilePath) ? @"C:\Users\PrivateUser" : profilePath, "private.txt");
+        File.WriteAllText(logPath, $"machine={Environment.MachineName}; path={privatePath}; sid=S-1-5-21-101-202-303-404");
+
+        var zip = Path.Combine(temp, "diagnostics.zip");
+        DiagnosticsService.Export(zip, new SettingsFile());
+        AssertTrue(File.Exists(zip));
+        using var archive = new ZipArchive(File.OpenRead(zip), ZipArchiveMode.Read);
+        AssertTrue(archive.GetEntry("diagnostics.json") != null);
+        using var reader = new StreamReader(archive.GetEntry("diagnostics.json")!.Open());
+        var json = reader.ReadToEnd();
+        AssertTrue(json.Contains("\"App\""));
+        AssertTrue(json.Contains("\"Goodbye Discord\""));
+        AssertFalse(json.Contains(AppPaths.AppBaseDirectory));
+
+        var logEntry = archive.GetEntry("logs/" + Path.GetFileName(logPath));
+        AssertTrue(logEntry != null, "Expected the recent log to be included.");
+        using var logReader = new StreamReader(logEntry!.Open());
+        var sanitizedLog = logReader.ReadToEnd();
+        AssertFalse(sanitizedLog.Contains(Environment.MachineName));
+        AssertFalse(sanitizedLog.Contains(privatePath));
+        AssertFalse(sanitizedLog.Contains("S-1-5-21-101-202-303-404"));
+        AssertTrue(sanitizedLog.Contains("[REDACTED-SID]"));
+    }
+    finally
+    {
+        if (Directory.Exists(temp)) Directory.Delete(temp, true);
+    }
 });
 
 // ── 10. LocalizationService sanity ─────────────────────────────────
@@ -355,6 +448,9 @@ Test("LocalizationService loads tr-TR and en-US with all required keys", () =>
     loc.CurrentLanguage = "..\\..\\evil";
     AssertEqual("en-US", loc.CurrentLanguage);
 });
+
+Environment.SetEnvironmentVariable("GOODBYEDISCORD_DATA", originalDataDirectory);
+if (Directory.Exists(testDataDirectory)) Directory.Delete(testDataDirectory, true);
 
 Console.WriteLine();
 Console.WriteLine($"Results: {passed} passed, {failed} failed.");

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.3 - Unreleased
+
+### Improved
+- Diagnostic exports redact user paths, machine names, and security identifiers from both the summary and included log files.
+- Portable rollback stages the current files and restores the previous file set as one recoverable operation.
+- Windows CI now runs the focused tests and validates a self-contained release publish.
+
 ## 2.1.2 - 2026-12-25
 
 ### Added

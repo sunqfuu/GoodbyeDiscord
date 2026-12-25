@@ -43,6 +43,9 @@
 > [!NOTE]
 > Paket **self-contained** olarak derlendiği için ayrıca .NET Runtime kurmanıza gerek yoktur.
 
+> [!NOTE]
+> Yayımlanmış en güncel sürüm **v2.1.2**'dir. `main` dalında henüz release edilmemiş v2.1.3'ün geliştirme kaynak kodu bulunur; sürümlere ait kaynak anlık görüntüleri GitHub tag'lerinde ve Releases bölümünde kalır.
+
 ## Kaynaktan Derleme
 
 **Gereksinimler:** Windows (x64) ve **.NET 10 SDK**.
@@ -52,21 +55,22 @@ cd GoodbyeDiscord
 .\publish.ps1
 ```
 
-Bu komut `self-contained` tek dosya derlemesi yaparak `GoodbyeDiscord\publish\GoodbyeDiscord-v2.1.1-win-x64.zip` paketini üretir.
+Bu komut self-contained uygulamayı, portable ZIP'i, setup EXE'yi ve `SHA256SUMS.txt` dosyasını `GoodbyeDiscord\publish\` altında üretir. Mevcut geliştirme kaynak kodu v2.1.3 paketleri oluşturur.
 
 <details>
 <summary><strong>Uygulama İçi Otomatik Güncellemeyi Etkinleştirme</strong></summary>
 
-Güvenlik nedeniyle `GoodbyeDiscord/Services/UpdateService.cs` içindeki `ReleasesUrl` varsayılan olarak boş bırakılmıştır. Kendi GitHub reponuzdan güncelleme almak için:
+Bu depo `sunqfuu/GoodbyeDiscord` releases akışından güncelleme kontrol edecek şekilde yapılandırılmıştır. Bir fork için kendi release akışınızı kullanmak üzere `GoodbyeDiscord/Services/UpdateService.cs` içindeki `ReleasesUrl` değerini değiştirin:
 
 1. `GoodbyeDiscord/Services/UpdateService.cs` içindeki `ReleasesUrl` satırını güncelleyin:
    ```csharp
    private const string ReleasesUrl = "https://api.github.com/repos/<kullanici>/<repo>/releases?per_page=30";
    ```
 2. `.\publish.ps1` ile uygulamayı yeniden derleyin.
-3. GitHub Releases'e yüklediğiniz zip dosyasının adını şu kalıpta tutun:
+3. GitHub Releases dosya adlarını şu kalıplarda tutun:
    ```text
-   GoodbyeDiscord-vX.Y.Z-win-x64.zip
+   GoodbyeDiscord-vX.Y.Z-Portable-win-x64.zip
+   GoodbyeDiscord-vX.Y.Z-Setup-win-x64.exe
    ```
 
 </details>

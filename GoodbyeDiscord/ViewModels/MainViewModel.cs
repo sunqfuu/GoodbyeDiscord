@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.Net.NetworkInformation;
 using System.Windows;
+using Microsoft.Win32;
 using System.Windows.Input;
 using System.Windows.Threading;
 using GoodbyeDiscord.Models;
@@ -32,6 +34,7 @@ namespace GoodbyeDiscord.ViewModels
         private bool _autostartApplied;
         private bool _disposed;
         private CancellationTokenSource? _finderCts;
+        private CancellationTokenSource? _networkReconnectCts;
 
         private UpdateService.UpdateInfo? _update;
         private string? _stagedUpdate;
@@ -46,6 +49,7 @@ namespace GoodbyeDiscord.ViewModels
             Presets = new ObservableCollection<Preset>(PresetService.GetPresets());
             foreach (var custom in PresetImportExportService.LoadCustom()) Presets.Add(Starred(custom));
             _selectedPreset = Presets.FirstOrDefault(Settings.Matches);
+            ProfileHistory = ProfileHistoryService.Load();
 
             ToggleCommand = new RelayCommand(async _ => await ToggleAsync(), _ => !IsBusy);
             OpenSettingsCommand = new RelayCommand(_ => IsSettingsOpen = true, _ => !IsBusy);
@@ -58,6 +62,9 @@ namespace GoodbyeDiscord.ViewModels
             ImportPresetsCommand = new RelayCommand(_ => ImportPresets());
             ExportPresetsCommand = new RelayCommand(_ => ExportPresets());
             OpenLogFolderCommand = new RelayCommand(_ => OpenLogFolder());
+            ExportDiagnosticsCommand = new RelayCommand(_ => ExportDiagnostics());
+            CheckHealthCommand = new RelayCommand(async _ => await CheckHealthAsync(), _ => IsRunning);
+            RollbackUpdateCommand = new RelayCommand(_ => RollbackUpdate(), _ => HasRollbackAvailable);
 
             _clock = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background,
                 (_, _) => OnPropertyChanged(nameof(StatusDetail)), _dispatcher) { IsEnabled = false };
@@ -65,6 +72,10 @@ namespace GoodbyeDiscord.ViewModels
                 (_, _) => HideToast(), _dispatcher) { IsEnabled = false };
             _updateTimer = new DispatcherTimer(UpdateInterval, DispatcherPriority.Background,
                 async (_, _) => { if (Settings.CheckForUpdates && UpdateService.IsConfigured) await CheckForUpdateAsync(manual: false); }, _dispatcher) { IsEnabled = false };
+
+            NetworkChange.NetworkAddressChanged += OnNetworkChanged;
+            NetworkChange.NetworkAvailabilityChanged += OnNetworkAvailabilityChanged;
+            SystemEvents.PowerModeChanged += OnPowerModeChanged;
         }
 
         /// <summary>Runs once after launch, whether or not the window is shown.</summary>
@@ -81,8 +92,6 @@ namespace GoodbyeDiscord.ViewModels
             if (!Settings.CheckForUpdates) return;
             await CheckForUpdateAsync(manual: false);
 
-            if (autostarted && _stagedUpdate != null && UpdateService.CanInstall)
-                await InstallUpdateAsync(hidden: true);
         }
 
         private static string L(string key) => LocalizationService.Instance[key];
@@ -101,12 +110,18 @@ namespace GoodbyeDiscord.ViewModels
         public ICommand ImportPresetsCommand { get; }
         public ICommand ExportPresetsCommand { get; }
         public ICommand OpenLogFolderCommand { get; }
+        public ICommand ExportDiagnosticsCommand { get; }
+        public ICommand CheckHealthCommand { get; }
+        public ICommand RollbackUpdateCommand { get; }
 
         // ── State ─────────────────────────────────────────────
 
         public SettingsFile Settings => _settingsService.Data;
         public ObservableCollection<Preset> Presets { get; }
+        public IReadOnlyList<ProfileHistoryEntry> ProfileHistory { get; private set; }
         public List<LanguageInfo> AvailableLanguages => LocalizationService.Instance.AvailableLanguages;
+        public IReadOnlyList<string> TargetProfiles => ["Custom", "Discord", "Gaming", "Social"];
+        public bool HasRollbackAvailable => UpdateService.HasPreviousFiles(AppPaths.AppBaseDirectory);
         public string VersionText => $"{AppDisplayName} {UpdateService.CurrentVersion}";
         public bool IsUpdateConfigured => UpdateService.IsConfigured;
         public string ActiveModeText => Settings.TargetedMode ? L("ModeTargetedBadge") : L("ModeAllSitesBadge");
@@ -125,6 +140,30 @@ namespace GoodbyeDiscord.ViewModels
                 NotificationService.Instance.SetStatus($"{AppDisplayName}: {L(value ? "Connected" : "Disconnected")}");
             }
         }
+
+        private ConnectionHealth _connectionHealth = ConnectionHealth.Unknown;
+        public ConnectionHealth ConnectionHealth
+        {
+            get => _connectionHealth;
+            private set
+            {
+                if (!SetProperty(ref _connectionHealth, value)) return;
+                OnPropertyChanged(nameof(ConnectionHealthText));
+            }
+        }
+
+        public string ConnectionHealthText => ConnectionHealth switch
+        {
+            ConnectionHealth.Healthy => L("HealthHealthy"),
+            ConnectionHealth.Degraded => L("HealthDegraded"),
+            _ => L("HealthUnknown"),
+        };
+
+        private int _healthSuccessful;
+        private int _healthTotal;
+        public string HealthDetail => IsRunning
+            ? L("HealthDetail", _healthSuccessful, _healthTotal)
+            : L("HealthDisconnected");
 
         private bool _isBusy;
         public bool IsBusy
@@ -156,7 +195,7 @@ namespace GoodbyeDiscord.ViewModels
             L(IsRunning ? "Connected" : "Disconnected");
 
         public string StatusDetail =>
-            _finderStatus ?? (IsBusy ? "" :
+            _finderStatus ?? (IsBusy ? (_wantRunning ? L("ConnectingDetail") : "") :
             IsRunning ? L("ConnectedFor", FormatElapsed(DateTime.UtcNow - _connectedAt)) : L("PressToConnect"));
 
         private static string FormatElapsed(TimeSpan t) =>
@@ -187,6 +226,26 @@ namespace GoodbyeDiscord.ViewModels
                 LocalizationService.Instance.CurrentLanguage = value;
                 OnPropertyChanged();
                 RefreshStatus();
+                TrySave();
+            }
+        }
+
+        public string SelectedTargetProfile
+        {
+            get => Settings.TargetProfile;
+            set
+            {
+                if (string.IsNullOrWhiteSpace(value) || Settings.TargetProfile == value) return;
+                Settings.TargetProfile = value;
+                Settings.TargetedMode = value != "Custom";
+                Settings.TargetSites = value switch
+                {
+                    "Discord" => "discord.com\ndiscord.gg\ndiscordapp.com\ndiscordapp.net\ndiscord.media\ndiscordcdn.com\ndiscord.app\ndiscordstatus.com\ndis.gd",
+                    "Gaming" => "roblox.com\nrbxcdn.com\ndiscord.com\ndiscord.gg",
+                    "Social" => "discord.com\ndiscord.gg\nwww.youtube.com\nwattpad.com\npastebin.com",
+                    _ => Settings.TargetSites,
+                };
+                OnPropertyChanged();
                 TrySave();
             }
         }
@@ -254,6 +313,8 @@ namespace GoodbyeDiscord.ViewModels
                 await Task.Run(() => _dpi.Start(arguments));
                 _activeArgumentSignature = SignatureOf(arguments);
                 IsRunning = true;
+                ConnectionHealth = ConnectionHealth.Unknown;
+                _ = CheckConnectionHealthAsync();
                 Notify(L("Connected"), ToolTipIcon.Info);
             }
             catch (Exception ex)
@@ -261,7 +322,9 @@ namespace GoodbyeDiscord.ViewModels
                 Logger.Error("Error starting GoodbyeDPI.", ex);
                 _wantRunning = false;
                 IsRunning = false;
-                var message = App.IsAdmin ? L("StartFailed", ex.Message) : L("NotAdminWarning");
+                var message = App.IsAdmin
+                    ? L("StartFailed", DescribeDriverError(ex))
+                    : L("NotAdminWarning");
                 ShowToast(message);
                 Notify(message, ToolTipIcon.Error);
             }
@@ -279,6 +342,10 @@ namespace GoodbyeDiscord.ViewModels
             finally
             {
                 IsRunning = false;
+                ConnectionHealth = ConnectionHealth.Unknown;
+                _healthSuccessful = 0;
+                _healthTotal = 0;
+                OnPropertyChanged(nameof(HealthDetail));
                 IsBusy = false;
             }
         }
@@ -294,10 +361,109 @@ namespace GoodbyeDiscord.ViewModels
             NotificationService.Instance.ShowNotification(AppDisplayName, message, icon);
         }
 
+        private static string DescribeDriverError(Exception ex)
+        {
+            var text = ex.Message;
+            var nativeCode = ex is System.ComponentModel.Win32Exception win32
+                ? win32.NativeErrorCode
+                : ex.InnerException is System.ComponentModel.Win32Exception innerWin32
+                    ? innerWin32.NativeErrorCode
+                    : 0;
+            if (nativeCode == 5 || text.Contains("access denied", StringComparison.OrdinalIgnoreCase))
+                return "WinDivert access denied (Win32 5). Run the app elevated and close other filtering software.";
+            if (nativeCode == 577 || text.Contains("577", StringComparison.OrdinalIgnoreCase) || text.Contains("signature", StringComparison.OrdinalIgnoreCase))
+                return "WinDivert driver could not be verified (Win32 577). Enable Secure Boot/driver signature checks or reinstall Windows updates.";
+            if (nativeCode == 740 || text.Contains("740", StringComparison.OrdinalIgnoreCase))
+                return "Elevation required (Win32 740). Run Goodbye Discord as administrator.";
+            if (nativeCode == 2 || text.Contains("not found", StringComparison.OrdinalIgnoreCase))
+                return "WinDivert or GoodbyeDPI files are missing. Reinstall the portable package.";
+            return text;
+        }
+
+        private void OnNetworkChanged(object? sender, EventArgs e) => _dispatcher.InvokeAsync(
+            () => ScheduleReconnect(TimeSpan.FromSeconds(2), "network change"));
+
+        private void OnNetworkAvailabilityChanged(object? sender, NetworkAvailabilityEventArgs e) =>
+            _dispatcher.InvokeAsync(() => ScheduleReconnect(TimeSpan.FromSeconds(2), "network availability change"));
+
+        private void ScheduleReconnect(TimeSpan delay, string reason)
+        {
+            if (_disposed || !_wantRunning || !IsRunning) return;
+            _networkReconnectCts?.Cancel();
+            _networkReconnectCts?.Dispose();
+            _networkReconnectCts = new CancellationTokenSource();
+            _ = ReconnectAfterDelayAsync(_networkReconnectCts, delay, reason);
+        }
+
+        private async Task ReconnectAfterDelayAsync(CancellationTokenSource cts, TimeSpan delay, string reason)
+        {
+            try
+            {
+                await Task.Delay(delay, cts.Token);
+                if (_disposed || !_wantRunning || !IsRunning) return;
+                Logger.Info($"[Reliability] {reason}; refreshing DNS and connection.");
+                GoodbyeDpiService.FlushDns();
+                await StartAsync(userInitiated: false);
+            }
+            catch (OperationCanceledException) when (cts.IsCancellationRequested)
+            {
+            }
+            finally
+            {
+                if (ReferenceEquals(_networkReconnectCts, cts))
+                    _networkReconnectCts = null;
+                cts.Dispose();
+            }
+        }
+
+        private void OnPowerModeChanged(object? sender, PowerModeChangedEventArgs e) => _dispatcher.InvokeAsync(() =>
+        {
+            if (e.Mode != PowerModes.Resume) return;
+            ScheduleReconnect(TimeSpan.FromSeconds(3), "system resume");
+        });
+
+        private async Task CheckConnectionHealthAsync()
+        {
+            try
+            {
+                var result = await HealthCheckService.CheckAsync();
+                if (!IsRunning) return;
+                _healthSuccessful = result.Successful;
+                _healthTotal = result.Total;
+                ConnectionHealth = result.Health;
+                OnPropertyChanged(nameof(HealthDetail));
+                if (result.Health == ConnectionHealth.Degraded)
+                {
+                    var message = L("HealthDegraded");
+                    ShowToast(message);
+                    Notify(message, ToolTipIcon.Warning);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Shutdown or a new connection attempt cancelled the check.
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn("[Health] Connection health check failed.", ex);
+            }
+        }
+
+        private async Task CheckHealthAsync()
+        {
+            if (!IsRunning) return;
+            ConnectionHealth = ConnectionHealth.Unknown;
+            await CheckConnectionHealthAsync();
+        }
+
         private void OnUnexpectedExit(object? sender, GoodbyeDpiExitedEventArgs e) => _dispatcher.InvokeAsync(async () =>
         {
             if (_disposed || !_wantRunning) return;
             IsRunning = false;
+            ConnectionHealth = ConnectionHealth.Unknown;
+            _healthSuccessful = 0;
+            _healthTotal = 0;
+            OnPropertyChanged(nameof(HealthDetail));
             var message = L("GoodbyeDpiCrashed", e.ExitCode);
             ShowToast(message);
             Notify(message, ToolTipIcon.Warning);
@@ -339,6 +505,8 @@ namespace GoodbyeDiscord.ViewModels
             IsFindingProfile = true;
             _finderCts = new CancellationTokenSource();
             Preset? best = null;
+            var finderScore = 0;
+            var finderCompleted = false;
             string message;
             try
             {
@@ -350,6 +518,8 @@ namespace GoodbyeDiscord.ViewModels
                     RefreshStatus();
                 });
                 (best, var score) = await ProfileFinder.FindAsync(_dpi, candidates, progress, _finderCts.Token);
+                finderScore = score;
+                finderCompleted = true;
                 message = L("FinderDone", best?.Name ?? "", score, ProfileFinder.MaxScore);
             }
             catch (OperationCanceledException)
@@ -371,6 +541,13 @@ namespace GoodbyeDiscord.ViewModels
                 _finderStatus = null;
                 IsFindingProfile = false;
                 IsBusy = false;
+            }
+
+            if (finderCompleted)
+            {
+                ProfileHistoryService.Record(best?.Name ?? L("NoProfileSucceeded"), finderScore, ProfileFinder.MaxScore);
+                ProfileHistory = ProfileHistoryService.Load();
+                OnPropertyChanged(nameof(ProfileHistory));
             }
 
             if (best != null)
@@ -481,6 +658,26 @@ namespace GoodbyeDiscord.ViewModels
             {
                 Logger.Warn("Could not open log folder.", ex);
                 ShowToast(L("UnexpectedError"));
+            }
+        }
+
+        private void ExportDiagnostics()
+        {
+            var dialog = new Microsoft.Win32.SaveFileDialog
+            {
+                Filter = "ZIP (*.zip)|*.zip",
+                FileName = $"GoodbyeDiscord-diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}.zip",
+            };
+            if (dialog.ShowDialog() != true) return;
+            try
+            {
+                DiagnosticsService.Export(dialog.FileName, Settings);
+                ShowToast(L("DiagnosticsExported"));
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("[Diagnostics] Export failed.", ex);
+                ShowToast(L("DiagnosticsFailed", ex.Message));
             }
         }
 
@@ -622,7 +819,14 @@ namespace GoodbyeDiscord.ViewModels
         private async Task InstallUpdateAsync(bool hidden)
         {
             if (_update == null || IsUpdating) return;
-            if (!UpdateService.CanInstall)
+            if (!hidden && System.Windows.MessageBox.Show(
+                    L("ConfirmUpdate"),
+                    AppDisplayName,
+                    System.Windows.MessageBoxButton.YesNo,
+                    System.Windows.MessageBoxImage.Question) != System.Windows.MessageBoxResult.Yes)
+                return;
+            if (!UpdateService.CanInstall &&
+                _update.PackageKind != UpdateService.UpdatePackageKind.Setup)
             {
                 ShowToast(L("UpdateNeedsExe"));
                 return;
@@ -635,6 +839,14 @@ namespace GoodbyeDiscord.ViewModels
                 if (_stagedUpdate == null) await DownloadUpdateAsync(_update);
                 if (IsRunning) await StopAsync();
                 var staged = _stagedUpdate!;
+                if (_update.PackageKind == UpdateService.UpdatePackageKind.Setup)
+                {
+                    var psi = new ProcessStartInfo(staged) { UseShellExecute = true };
+                    if (Process.Start(psi) == null)
+                        throw new InvalidOperationException("Could not launch the setup package.");
+                    System.Windows.Application.Current.Shutdown();
+                    return;
+                }
                 await Task.Run(() => UpdateService.ReplaceFiles(staged, AppPaths.AppBaseDirectory));
                 UpdateService.Relaunch(hidden, wasRunning);
                 System.Windows.Application.Current.Shutdown();
@@ -652,6 +864,20 @@ namespace GoodbyeDiscord.ViewModels
             }
         }
 
+        private void RollbackUpdate()
+        {
+            if (!UpdateService.RestorePreviousFiles(AppPaths.AppBaseDirectory))
+            {
+                ShowToast(L("RollbackFailed"));
+                return;
+            }
+            OnPropertyChanged(nameof(HasRollbackAvailable));
+            CommandManager.InvalidateRequerySuggested();
+            ShowToast(L("RollbackReady"));
+            UpdateService.Relaunch(hidden: false, activate: true);
+            System.Windows.Application.Current.Shutdown();
+        }
+
         public void Dispose()
         {
             if (_disposed) return;
@@ -663,6 +889,12 @@ namespace GoodbyeDiscord.ViewModels
             _toastTimer.Stop();
             _updateTimer.Stop();
             _dpi.UnexpectedExit -= OnUnexpectedExit;
+            NetworkChange.NetworkAddressChanged -= OnNetworkChanged;
+            NetworkChange.NetworkAvailabilityChanged -= OnNetworkAvailabilityChanged;
+            SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+            _networkReconnectCts?.Cancel();
+            _networkReconnectCts?.Dispose();
+            _networkReconnectCts = null;
             _dpi.Dispose();
         }
     }

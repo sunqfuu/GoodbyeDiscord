@@ -43,6 +43,9 @@
 > [!NOTE]
 > The release archive is published as **self-contained**, so you do **not** need to install the .NET Runtime separately.
 
+> [!NOTE]
+> The latest published release is **v2.1.2**. The `main` branch contains the current development source for the unreleased v2.1.3; release-specific source snapshots remain available through GitHub tags and Releases.
+
 ## Build from Source
 
 **Prerequisites:** Windows (x64) and the **.NET 10 SDK**.
@@ -52,21 +55,22 @@ cd GoodbyeDiscord
 .\publish.ps1
 ```
 
-This builds a self-contained single-file executable and outputs `GoodbyeDiscord\publish\GoodbyeDiscord-v2.1.1-win-x64.zip`.
+This builds the self-contained app, portable ZIP, setup EXE, and `SHA256SUMS.txt` under `GoodbyeDiscord\publish\`. The current development source produces v2.1.3 packages.
 
 <details>
 <summary><strong>Enabling In-App Auto-Updates</strong></summary>
 
-By design, `ReleasesUrl` in `GoodbyeDiscord/Services/UpdateService.cs` is left empty so a renamed/hardened build cannot be silently overwritten by an upstream binary. To enable updates for your own fork or repository:
+This repository is configured to check releases from `sunqfuu/GoodbyeDiscord`. For a fork, change `ReleasesUrl` in `GoodbyeDiscord/Services/UpdateService.cs` to your own release feed:
 
 1. Set `ReleasesUrl` in `GoodbyeDiscord/Services/UpdateService.cs`:
    ```csharp
    private const string ReleasesUrl = "https://api.github.com/repos/<owner>/<repo>/releases?per_page=30";
    ```
 2. Rebuild using `.\publish.ps1`.
-3. Keep release asset filenames in the exact format:
+3. Keep release asset filenames in these formats:
    ```text
-   GoodbyeDiscord-vX.Y.Z-win-x64.zip
+   GoodbyeDiscord-vX.Y.Z-Portable-win-x64.zip
+   GoodbyeDiscord-vX.Y.Z-Setup-win-x64.exe
    ```
 
 </details>

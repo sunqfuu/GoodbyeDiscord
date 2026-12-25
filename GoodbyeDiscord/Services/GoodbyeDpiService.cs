@@ -18,7 +18,7 @@ namespace GoodbyeDiscord.Services
         // GoodbyeDPI exits within a few milliseconds when the driver or an
         // argument is bad; polling quickly catches fast failures without
         // adding unnecessary startup latency.
-        private const int StartupProbeMs = 450;
+        private const int StartupProbeMs = 750;
         private const int StartupPollSliceMs = 50;
 
         private readonly object _lock = new();
@@ -113,8 +113,13 @@ namespace GoodbyeDiscord.Services
                         string reason;
                         lock (output)
                         {
-                            reason = output.ToString().Split('\n')
-                                .FirstOrDefault(l => l.Contains("error", StringComparison.OrdinalIgnoreCase))?.Trim() ?? "";
+                            var lines = output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                            reason = lines.FirstOrDefault(l =>
+                                l.Contains("error", StringComparison.OrdinalIgnoreCase)
+                                || l.Contains("fail", StringComparison.OrdinalIgnoreCase)
+                                || l.Contains("denied", StringComparison.OrdinalIgnoreCase)
+                                || l.Contains("unable", StringComparison.OrdinalIgnoreCase))
+                                ?? (lines.Length > 0 ? lines[^1] : "");
                         }
                         throw new InvalidOperationException($"GoodbyeDPI exited immediately (code {code}). {reason}".Trim());
                     }

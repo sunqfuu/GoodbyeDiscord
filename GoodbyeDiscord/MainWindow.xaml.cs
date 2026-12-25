@@ -128,6 +128,23 @@ public partial class MainWindow : Window
 
     protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
     {
+        var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
+        if (ctrl && e.Key == Key.T)
+        {
+            _vm.ToggleCommand.Execute(null);
+            e.Handled = true;
+        }
+        else if (ctrl && e.Key == Key.OemComma)
+        {
+            _vm.OpenSettingsCommand.Execute(null);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F11)
+        {
+            WindowState = WindowState.Minimized;
+            e.Handled = true;
+        }
+        else
         if (e.Key == Key.Escape && _vm.IsSettingsOpen)
         {
             _vm.CloseSettingsCommand.Execute(null);

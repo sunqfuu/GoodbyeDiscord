@@ -17,9 +17,10 @@ namespace GoodbyeDiscord.Services
         };
 
         // Quad9 on its alternate port.
-        private static Preset Quad9(string name, string extraArgs) => new()
+        private static Preset Quad9(string name, string extraArgs, string ttl = "") => new()
         {
             Name = name,
+            TTL = ttl,
             ExtraArgs = extraArgs,
             DNSV4Address = "9.9.9.9",
             DNSV4Port = "9953",
@@ -53,6 +54,7 @@ namespace GoodbyeDiscord.Services
             Quad9("Discord Turbo (SNI split)", "-f 2 -e 5 --native-frag --frag-by-sni --max-payload"),
             Quad9("Discord + Decoy packets", "-f 2 -e 5 --native-frag --wrong-chksum --max-payload"),
             DpiOnly("Turkey Superonline", ttl: "3"),
+            Quad9("Turkey Superonline (Quad9 DNS)", "", ttl: "3"),
             DpiOnly("Turkey Superonline (Alt)", extraArgs: "-f 2 -e 5 --native-frag --wrong-chksum --max-payload"),
             DpiOnly("Any Country", modeset: "-5"),
             Yandex("Any Country (DNS Redir)", "-5"),

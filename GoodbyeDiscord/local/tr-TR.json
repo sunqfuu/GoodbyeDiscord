@@ -73,5 +73,22 @@
   "FinderCancelled": "Profil taraması iptal edildi.",
   "ModeAllSitesBadge": "Tüm Siteler",
   "ModeTargetedBadge": "Seçili Siteler",
-  "AppSubtitle": "DPI Bypass"
+  "AppSubtitle": "DPI Bypass",
+  "TargetProfile": "Hedef profili",
+  "ExportDiagnostics": "Tanılama paketini dışa aktar",
+  "DiagnosticsExported": "Tanılama paketi dışa aktarıldı.",
+  "DiagnosticsFailed": "Tanılama paketi dışa aktarılamadı: {0}",
+  "HealthHealthy": "Bağlantı sağlıklı",
+  "HealthDegraded": "Bağlantı zayıf",
+  "HealthUnknown": "Bağlantı kontrol ediliyor",
+  "HealthDetail": "Sağlık kontrolü: {0}/{1} adres erişilebilir",
+  "HealthDisconnected": "Sağlık kontrolü bağlantı kurulunca yapılır",
+  "ConnectingDetail": "Bypass başlatılıyor; genellikle 1-3 saniye sürer",
+  "CheckHealth": "Bağlantı durumunu kontrol et",
+  "RollbackUpdate": "Güncellemeyi geri al",
+  "RollbackReady": "Önceki sürüm geri yüklendi. Yeniden başlatılıyor...",
+  "RollbackFailed": "Önceki sürüm geri yüklenemedi.",
+  "ConfirmUpdate": "Uygulama kapanacak ve seçilen kurulum paketi açılacak. Devam edilsin mi?",
+  "ProfileHistoryTitle": "Son profil testleri",
+  "NoProfileSucceeded": "Hiçbir profil başarılı olmadı"
 }

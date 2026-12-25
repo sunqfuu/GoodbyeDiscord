@@ -109,8 +109,8 @@ namespace GoodbyeDiscord.Services
                 if (fi.Exists && fi.Length > MaxFileBytes)
                 {
                     var rotated = Path.Combine(LogDirectory,
-                        $"app-{DateTime.Now:yyyyMMdd-HHmmss}.log");
-                    File.Move(path, rotated);
+                        $"app-{DateTime.Now:yyyyMMdd-HHmmss-fff}.log");
+                    File.Move(path, rotated, overwrite: true);
                 }
 
                 var files = new DirectoryInfo(LogDirectory).GetFiles("app-*.log");
