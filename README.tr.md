@@ -6,7 +6,7 @@
 
 **Discord ve kısıtlamasız web erişimi için optimize edilmiş, hafif ve güvenlik odaklı Windows DPI bypass istemcisi.**
 
-`v2.1.0` &nbsp;·&nbsp; `.NET 10` &nbsp;·&nbsp; `Windows x64` &nbsp;·&nbsp; `10 Dil` &nbsp;·&nbsp; [`MIT Lisansı`](LICENSE)
+`v2.1.1` &nbsp;·&nbsp; `.NET 10` &nbsp;·&nbsp; `Windows x64` &nbsp;·&nbsp; `10 Dil` &nbsp;·&nbsp; [`MIT Lisansı`](LICENSE)
 
 <br />
 
@@ -21,21 +21,18 @@
 | **Modern Windows Arayüzü** | `.NET 10` (WPF + WinForms) ile geliştirilmiş, yüksek DPI uyumlu (`PerMonitorV2`) ve sistem tepsisi destekli arayüz. |
 | **Hazır Preset ve Profiller** | Hazır profiller ve özel preset içe/dışa aktarma (`PresetService`, `PresetImportExportService`). |
 | **Güvenlik Sertleştirmeleri** | İkili dosya bütünlük kontrolü (`BinaryIntegrityService`), alt süreç yalıtımı (`JobObject`) ve sıkı girdi doğrulama (`InputValidator`). |
-| **Güvenli Güncelleme Altyapısı** | HTTPS, izin verilen GitHub alan adları ve SHA-256 doğrulamalı güncelleme servisi (varsayılan olarak kapalıdır). |
+| **Güvenli Güncelleme Altyapısı** | HTTPS, izin verilen GitHub alan adları ve SHA-256 doğrulamalı güncelleme servisi. |
 | **Otomatik Başlatma ve Kayıt** | İsteğe bağlı Windows başlangıcında çalışma ve yerel loglama (`AutostartService`, `Logger`). |
 | **10 Yerleşik Dil** | `tr-TR`, `en-US`, `de-DE`, `el-GR`, `es-ES`, `fr-FR`, `pt-PT`, `ru-RU`, `zh-CN`, `zh-TW`. |
 
 ## Hızlı Başlangıç
 
-1. Bu reponun **Releases** sayfasından **`GoodbyeDiscord-v2.1.0-win-x64.zip`** (~75,12 MB) dosyasını indirin.
+1. Bu reponun **Releases** sayfasından **`GoodbyeDiscord-v2.1.1-win-x64.zip`** dosyasını indirin.
 2. *(İsteğe bağlı)* PowerShell ile dosyanın SHA-256 özetini doğrulayın:
    ```powershell
-   Get-FileHash .\GoodbyeDiscord-v2.1.0-win-x64.zip -Algorithm SHA256
+   Get-FileHash .\GoodbyeDiscord-v2.1.1-win-x64.zip -Algorithm SHA256
    ```
-   `v2.1.0` için beklenen SHA-256 özeti:
-   ```text
-   98e14e5458c32e6bb643abdd8ae8a8a73016b373119fe3faba1470665c675a95
-   ```
+   Sonucu `GoodbyeDiscord-v2.1.1-win-x64.zip.sha256` dosyasıyla karşılaştırın.
 3. Arşivin tamamını bir klasöre çıkartın.
    > [!IMPORTANT]
    > `essentials\` klasörünü `GoodbyeDiscord.exe` ile aynı dizinde tutun — **WinDivert** sürücüsü ve `goodbyedpi.exe` diskten yüklenmek zorundadır.
@@ -53,7 +50,7 @@ cd GoodbyeDiscord
 .\publish.ps1
 ```
 
-Bu komut `self-contained` tek dosya derlemesi yaparak `GoodbyeDiscord\publish\GoodbyeDiscord-v2.1.0-win-x64.zip` paketini üretir.
+Bu komut `self-contained` tek dosya derlemesi yaparak `GoodbyeDiscord\publish\GoodbyeDiscord-v2.1.1-win-x64.zip` paketini üretir.
 
 <details>
 <summary><strong>Uygulama İçi Otomatik Güncellemeyi Etkinleştirme</strong></summary>

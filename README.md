@@ -6,7 +6,7 @@
 
 **Lightweight, security-hardened Windows DPI bypass client optimized for Discord and unrestricted web access.**
 
-`v2.1.0` &nbsp;·&nbsp; `.NET 10` &nbsp;·&nbsp; `Windows x64` &nbsp;·&nbsp; `10 Languages` &nbsp;·&nbsp; [`MIT License`](LICENSE)
+`v2.1.1` &nbsp;·&nbsp; `.NET 10` &nbsp;·&nbsp; `Windows x64` &nbsp;·&nbsp; `10 Languages` &nbsp;·&nbsp; [`MIT License`](LICENSE)
 
 <br />
 
@@ -21,21 +21,18 @@
 | **Modern Windows UI** | Built with `.NET 10` (WPF + WinForms), high-DPI aware (`PerMonitorV2`), with system tray support. |
 | **Presets & Profiles** | Ready-to-use profiles with custom preset import and export (`PresetService`, `PresetImportExportService`). |
 | **Security Hardening** | Binary integrity checks (`BinaryIntegrityService`), child-process containment (`JobObject`), and strict input validation (`InputValidator`). |
-| **Hardened Updater** | Opt-in GitHub Releases updater restricted to HTTPS and allowed GitHub hosts with SHA-256 verification (disabled by default). |
+| **Hardened Updater** | GitHub Releases updater restricted to HTTPS and allowed GitHub hosts with SHA-256 verification. |
 | **Autostart & Logging** | Optional Windows startup launch and local logging (`AutostartService`, `Logger`). |
 | **10 Built-in Languages** | `en-US`, `tr-TR`, `de-DE`, `el-GR`, `es-ES`, `fr-FR`, `pt-PT`, `ru-RU`, `zh-CN`, `zh-TW`. |
 
 ## Quick Start
 
-1. Open the **Releases** page of this repository and download **`GoodbyeDiscord-v2.1.0-win-x64.zip`** (~75.12 MB).
+1. Open the **Releases** page of this repository and download **`GoodbyeDiscord-v2.1.1-win-x64.zip`**.
 2. *(Optional)* Verify the archive's integrity in PowerShell:
    ```powershell
-   Get-FileHash .\GoodbyeDiscord-v2.1.0-win-x64.zip -Algorithm SHA256
+   Get-FileHash .\GoodbyeDiscord-v2.1.1-win-x64.zip -Algorithm SHA256
    ```
-   Expected SHA-256 for `v2.1.0`:
-   ```text
-   98e14e5458c32e6bb643abdd8ae8a8a73016b373119fe3faba1470665c675a95
-   ```
+   Compare the result with `GoodbyeDiscord-v2.1.1-win-x64.zip.sha256`.
 3. Extract the entire archive into a folder.
    > [!IMPORTANT]
    > Keep the `essentials\` folder next to `GoodbyeDiscord.exe` — the **WinDivert** kernel driver and `goodbyedpi.exe` must exist on disk and cannot run from inside a single-file bundle.
@@ -53,7 +50,7 @@ cd GoodbyeDiscord
 .\publish.ps1
 ```
 
-This builds a self-contained single-file executable and outputs `GoodbyeDiscord\publish\GoodbyeDiscord-v2.1.0-win-x64.zip`.
+This builds a self-contained single-file executable and outputs `GoodbyeDiscord\publish\GoodbyeDiscord-v2.1.1-win-x64.zip`.
 
 <details>
 <summary><strong>Enabling In-App Auto-Updates</strong></summary>
