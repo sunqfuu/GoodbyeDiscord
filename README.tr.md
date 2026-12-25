@@ -27,12 +27,14 @@
 
 ## Hızlı Başlangıç
 
-1. Bu reponun **Releases** sayfasından **`GoodbyeDiscord-v2.1.1-win-x64.zip`** dosyasını indirin.
+1. Release sayfasından uygun sürümü seçin:
+   - Standart kurulum için `GoodbyeDiscord-v2.1.1-Setup-win-x64.exe`
+   - Klasör içinde kullanılabilen sürüm için `GoodbyeDiscord-v2.1.1-Portable-win-x64.zip`
 2. *(İsteğe bağlı)* PowerShell ile dosyanın SHA-256 özetini doğrulayın:
    ```powershell
-   Get-FileHash .\GoodbyeDiscord-v2.1.1-win-x64.zip -Algorithm SHA256
+   Get-FileHash .\GoodbyeDiscord-v2.1.1-Setup-win-x64.exe -Algorithm SHA256
    ```
-   Sonucu `GoodbyeDiscord-v2.1.1-win-x64.zip.sha256` dosyasıyla karşılaştırın.
+   Sonucu indirdiğiniz paketin yanındaki ilgili `.sha256` dosyasıyla karşılaştırın.
 3. Arşivin tamamını bir klasöre çıkartın.
    > [!IMPORTANT]
    > `essentials\` klasörünü `GoodbyeDiscord.exe` ile aynı dizinde tutun — **WinDivert** sürücüsü ve `goodbyedpi.exe` diskten yüklenmek zorundadır.

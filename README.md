@@ -27,12 +27,14 @@
 
 ## Quick Start
 
-1. Open the **Releases** page of this repository and download **`GoodbyeDiscord-v2.1.1-win-x64.zip`**.
+1. Open the **Releases** page and choose:
+   - `GoodbyeDiscord-v2.1.1-Setup-win-x64.exe` for a standard Windows installation.
+   - `GoodbyeDiscord-v2.1.1-Portable-win-x64.zip` for a folder-based portable copy.
 2. *(Optional)* Verify the archive's integrity in PowerShell:
    ```powershell
-   Get-FileHash .\GoodbyeDiscord-v2.1.1-win-x64.zip -Algorithm SHA256
+   Get-FileHash .\GoodbyeDiscord-v2.1.1-Setup-win-x64.exe -Algorithm SHA256
    ```
-   Compare the result with `GoodbyeDiscord-v2.1.1-win-x64.zip.sha256`.
+   Compare the result with the matching `.sha256` file beside the downloaded package.
 3. Extract the entire archive into a folder.
    > [!IMPORTANT]
    > Keep the `essentials\` folder next to `GoodbyeDiscord.exe` — the **WinDivert** kernel driver and `goodbyedpi.exe` must exist on disk and cannot run from inside a single-file bundle.

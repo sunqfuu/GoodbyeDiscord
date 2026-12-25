@@ -3,6 +3,8 @@
 ## 2.1.1 - 2026-12-25
 
 ### Added
+- Windows setup installer and fully extracted portable package.
+- Separate SHA-256 checksum files for setup and portable releases.
 - Real-time connection health check for Discord endpoints.
 - Named target profiles for Discord, gaming, and social sites.
 - Diagnostic ZIP export containing app configuration, system summary, and recent sanitized logs.
