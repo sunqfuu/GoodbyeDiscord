@@ -14,6 +14,14 @@
 
 </div>
 
+## Screenshots
+
+<p align="center">
+  <img src="assets/screenshots/connected-en.png" alt="Connected state" width="280" />
+  &nbsp;&nbsp;
+  <img src="assets/screenshots/disconnected-en.png" alt="Disconnected state" width="280" />
+</p>
+
 ## Highlights
 
 | Feature | Description |

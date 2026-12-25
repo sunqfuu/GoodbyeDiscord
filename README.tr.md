@@ -14,6 +14,14 @@
 
 </div>
 
+## Ekran Görüntüleri
+
+<p align="center">
+  <img src="assets/screenshots/connected-tr.png" alt="Bağlı durumu" width="280" />
+  &nbsp;&nbsp;
+  <img src="assets/screenshots/disconnected-tr.png" alt="Bağlı değil durumu" width="280" />
+</p>
+
 ## Öne Çıkan Özellikler
 
 | Özellik | Açıklama |
