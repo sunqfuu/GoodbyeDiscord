@@ -97,6 +97,6 @@ GoodbyeDiscord/
 
 Geliştirici: **sunqfu**
 
-Bu proje **GoodbyeAhmet** ve **GoodbyeDPI (ValdikSS)** temel alınarak geliştirilmiştir ve [MIT Lisansı](LICENSE) ile lisanslanmıştır.
+Bu proje **GoodbyeDPI (ValdikSS)** temel alınarak geliştirilmiştir ve [MIT Lisansı](LICENSE) ile lisanslanmıştır.
 
 Paketle birlikte gelen üçüncü parti bileşenlerin (`GoodbyeDPI`, `WinDivert`, `uthash`, `getline`) lisans metinleri [`GoodbyeDiscord/essentials/goodbyedpi/licenses/`](GoodbyeDiscord/essentials/goodbyedpi/licenses/) dizininde yer almaktadır.

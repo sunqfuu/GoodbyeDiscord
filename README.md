@@ -97,6 +97,6 @@ GoodbyeDiscord/
 
 Developed by **sunqfu**.
 
-This project builds upon **GoodbyeAhmet** and **GoodbyeDPI (ValdikSS)** and is distributed under the [MIT License](LICENSE).
+This project builds upon **GoodbyeDPI (ValdikSS)** and is distributed under the [MIT License](LICENSE).
 
 Third-party license texts for bundled components (`GoodbyeDPI`, `WinDivert`, `uthash`, and `getline`) are preserved in [`GoodbyeDiscord/essentials/goodbyedpi/licenses/`](GoodbyeDiscord/essentials/goodbyedpi/licenses/).

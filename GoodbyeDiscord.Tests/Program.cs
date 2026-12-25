@@ -310,7 +310,7 @@ Test("UpdateService.SelectNewest validates digest, asset name, and HTTPS host", 
             prerelease = false,
             assets = new object[]
             {
-                new { name = "GoodbyeAhmet-WPF-v9.9.9-win-x64.zip", browser_download_url = "https://github.com/a/b/releases/1", digest = "sha256:" + validHash },
+                new { name = "Legacy-WPF-v9.9.9-win-x64.zip", browser_download_url = "https://github.com/a/b/releases/1", digest = "sha256:" + validHash },
                 new { name = "GoodbyeDiscord-v2.5.0-Portable-win-x64.zip", browser_download_url = "https://evil.com/a.zip", digest = "sha256:" + validHash },
                 new { name = "GoodbyeDiscord-v2.4.0-Setup-win-x64.exe", browser_download_url = "https://github.com/a/b/releases/2", digest = "sha256:short" },
                 new { name = "GoodbyeDiscord-v2.3.0-Portable-win-x64.zip", browser_download_url = "https://github.com/a/b/releases/3", digest = "sha256:" + validHash },
@@ -435,7 +435,6 @@ Test("LocalizationService loads tr-TR and en-US with all required keys", () =>
     var loc = LocalizationService.Instance;
     loc.CurrentLanguage = "tr-TR";
     AssertTrue(loc["UpdateNeedsExe"].Contains("GoodbyeDiscord.exe"));
-    AssertFalse(loc["UpdateNeedsExe"].Contains("GoodbyeAhmet"));
     AssertTrue(loc["Cancel"] != "Cancel"); // Turkish translation present
     AssertTrue(loc["UnexpectedError"].Length > 5);
     AssertTrue(loc["FinderCancelled"].Length > 5);

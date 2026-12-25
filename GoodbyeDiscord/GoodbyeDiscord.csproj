@@ -9,7 +9,7 @@
     <AssemblyTitle>Goodbye Discord</AssemblyTitle>
     <Company>sunqfu</Company>
     <Description>Lightweight, security-hardened DPI bypass client optimized for Discord and unrestricted web access.</Description>
-    <Copyright>Developed by sunqfu. Based on GoodbyeAhmet &amp; GoodbyeDPI (ValdikSS) - MIT License</Copyright>
+    <Copyright>Developed by sunqfu. Based on GoodbyeDPI (ValdikSS) - MIT License</Copyright>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Version>2.1.3</Version>

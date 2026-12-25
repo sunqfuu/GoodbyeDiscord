@@ -23,7 +23,7 @@ SOFTWARE.
 ---
 
 Third-Party Notices:
-This project is based on GoodbyeAhmet and GoodbyeDPI (ValdikSS).
+This project is based on GoodbyeDPI (ValdikSS).
 Licenses for bundled third-party components (GoodbyeDPI, WinDivert, uthash,
 and getline) are preserved in:
   GoodbyeDiscord/essentials/goodbyedpi/licenses/

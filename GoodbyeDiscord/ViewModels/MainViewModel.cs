@@ -63,7 +63,7 @@ namespace GoodbyeDiscord.ViewModels
             ExportPresetsCommand = new RelayCommand(_ => ExportPresets());
             OpenLogFolderCommand = new RelayCommand(_ => OpenLogFolder());
             ExportDiagnosticsCommand = new RelayCommand(_ => ExportDiagnostics());
-            CheckHealthCommand = new RelayCommand(async _ => await CheckHealthAsync(), _ => IsRunning);
+            CheckHealthCommand = new RelayCommand(async _ => await CheckHealthAsync(), _ => !IsCheckingHealth);
             RollbackUpdateCommand = new RelayCommand(_ => RollbackUpdate(), _ => HasRollbackAvailable);
 
             _clock = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background,
@@ -161,9 +161,23 @@ namespace GoodbyeDiscord.ViewModels
 
         private int _healthSuccessful;
         private int _healthTotal;
-        public string HealthDetail => IsRunning
-            ? L("HealthDetail", _healthSuccessful, _healthTotal)
-            : L("HealthDisconnected");
+        public string HealthDetail => !IsRunning
+            ? L("HealthDisconnected")
+            : IsCheckingHealth
+                ? L("HealthChecking")
+                : L("HealthDetail", _healthSuccessful, _healthTotal);
+
+        private bool _isCheckingHealth;
+        public bool IsCheckingHealth
+        {
+            get => _isCheckingHealth;
+            private set
+            {
+                if (!SetProperty(ref _isCheckingHealth, value)) return;
+                OnPropertyChanged(nameof(HealthDetail));
+                CommandManager.InvalidateRequerySuggested();
+            }
+        }
 
         private bool _isBusy;
         public bool IsBusy
@@ -422,8 +436,22 @@ namespace GoodbyeDiscord.ViewModels
             ScheduleReconnect(TimeSpan.FromSeconds(3), "system resume");
         });
 
-        private async Task CheckConnectionHealthAsync()
+        private async Task CheckConnectionHealthAsync(bool manual = false)
         {
+            if (manual && !IsRunning)
+            {
+                ShowToast(L("HealthDisconnected"));
+                return;
+            }
+            if (manual && IsCheckingHealth) return;
+
+            if (manual)
+            {
+                IsCheckingHealth = true;
+                ConnectionHealth = ConnectionHealth.Unknown;
+                ShowToast(L("HealthChecking"));
+            }
+
             try
             {
                 var result = await HealthCheckService.CheckAsync();
@@ -435,8 +463,12 @@ namespace GoodbyeDiscord.ViewModels
                 if (result.Health == ConnectionHealth.Degraded)
                 {
                     var message = L("HealthDegraded");
-                    ShowToast(message);
+                    ShowToast(manual ? L("HealthCheckResult", result.Successful, result.Total) : message);
                     Notify(message, ToolTipIcon.Warning);
+                }
+                else if (manual)
+                {
+                    ShowToast(L("HealthCheckResult", result.Successful, result.Total));
                 }
             }
             catch (OperationCanceledException)
@@ -446,15 +478,15 @@ namespace GoodbyeDiscord.ViewModels
             catch (Exception ex)
             {
                 Logger.Warn("[Health] Connection health check failed.", ex);
+                if (manual) ShowToast(L("HealthCheckFailed", ex.Message));
+            }
+            finally
+            {
+                if (manual) IsCheckingHealth = false;
             }
         }
 
-        private async Task CheckHealthAsync()
-        {
-            if (!IsRunning) return;
-            ConnectionHealth = ConnectionHealth.Unknown;
-            await CheckConnectionHealthAsync();
-        }
+        private Task CheckHealthAsync() => CheckConnectionHealthAsync(manual: true);
 
         private void OnUnexpectedExit(object? sender, GoodbyeDpiExitedEventArgs e) => _dispatcher.InvokeAsync(async () =>
         {
